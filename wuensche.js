@@ -2,17 +2,6 @@
 // Du kannst sie auch hier bei GitHub von Hand ändern.
 window.WUENSCHE = [
   {
-    "titel": "Sport 7\" Shorts",
-    "preis": 24.5,
-    "stand": "20.11.2026",
-    "shop": "",
-    "link": "https://de.gymshark.com/products/gymshark-sport-7-shorts-black-ss25",
-    "bild": "https://cdn.shopify.com/s/files/1/1693/6215/files/images-Sport7ShortGSBlackGSBlackA1B3L_BCBF_0154_3840x.jpg?v=1746820255",
-    "notiz": "",
-    "herz": 2,
-    "besorgt": false
-  },
-  {
     "titel": "Jeans Flare Fit",
     "preis": 49.95,
     "stand": "20.11.2026",
@@ -32,17 +21,6 @@ window.WUENSCHE = [
     "bild": "https://www.esn.com/cdn/shop/files/IsoClear_2000g_Beutel_LemonIcedTea-vtsf9Rtu.jpg?v=1766394278&width=720",
     "notiz": "",
     "herz": 1,
-    "besorgt": false
-  },
-  {
-    "titel": "Arrival T-Shirt",
-    "preis": 14,
-    "stand": "21.11.2026",
-    "shop": "",
-    "link": "https://de.gymshark.com/products/gymshark-arrival-t-shirt-ss-tops-blue-aw26",
-    "bild": "https://cdn.shopify.com/s/files/1/1693/6215/files/ArrivalT_ShirtGSHeavyBlueA2A1K_UCTN_0060_V1_3840x.jpg?v=1792567509",
-    "notiz": "gerne in blau und schwarz",
-    "herz": 2,
     "besorgt": false
   },
   {
