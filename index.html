@@ -112,6 +112,13 @@ textarea{min-height:70px;resize:vertical}
 .danger{color:var(--berry)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;z-index:60;max-width:calc(100vw - 32px)}
 @media (max-width:480px){.two{grid-template-columns:1fr}}
+.fb{display:grid;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.fb[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:.88rem;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--pine);color:var(--on-pine);border-color:var(--pine)}
+.mine{margin:0;font-size:.85rem;color:var(--gold);font-weight:700}
+.notify{margin-top:36px}
 </style>
 </head>
 <body>
@@ -128,6 +135,9 @@ var mode=location.hash==='#bearbeiten'?'edit':'view';
 var cfg={token:'',repo:'mhobi19/wunschliste'};
 try{var raw=localStorage.getItem('wl-gh');if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){cfg.token=o.token||'';cfg.repo=o.repo||cfg.repo}}}catch(e){}
 var dirty=false,busy=false,pend={},dlg=null,draftImg=null,toastEl=null,toastT=0;
+var KEY=typeof window.WUENSCHE_KEY==='string'?window.WUENSCHE_KEY:'';
+var FB={};try{FB=JSON.parse(localStorage.getItem('wl-fb')||'{}')||{}}catch(e){FB={}}
+var REASONS=['Super Idee','Ausverkauft','Gefällt mir nicht','Zu teuer','Link geht nicht','Preis stimmt nicht'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function eur(v){return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(v)}
@@ -172,8 +182,12 @@ function card(it){
   var u=safeUrl(it.link);
   var shop=(it.shop||u)?'<div class="shop">'+esc(it.shop||host(u))+'</div>':'';
   var link=u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Zum Shop'+OUT+'</a>':'';
+  var can=mode==='view'&&KEY,mine=FB[it.titel];
+  var mineLine=(can&&mine)?'<p class="mine">Deine Rückmeldung: '+esc(mine)+'</p>':'';
+  var fbBtn=can?'<button type="button" class="btn2" data-act="fb-open" data-id="'+it._id+'">Rückmeldung geben</button>':'';
+  var panel=can?'<div class="fb" data-fb="'+it._id+'" hidden><div class="chips" role="group" aria-label="Was möchtest du melden?">'+REASONS.map(function(r){return '<button type="button" class="chip" data-act="fb-reason" data-r="'+r+'" aria-pressed="false">'+r+'</button>'}).join('')+'</div><label for="m-'+it._id+'">Nachricht an Max (optional)<textarea id="m-'+it._id+'" maxlength="300" placeholder="z. B. gibt es das auch in Blau?"></textarea></label><button type="button" class="btn" data-act="fb-send" data-id="'+it._id+'">Abschicken</button></div>':'';
   var ed=mode==='edit'?'<button type="button" class="btn2" data-act="edit" data-id="'+it._id+'">Ändern</button><button type="button" class="btn2" data-act="bought" data-id="'+it._id+'">'+(it.besorgt?'Nicht besorgt':'Besorgt')+'</button>':'';
-  return '<article class="card'+(it.besorgt?' done':'')+'"><div class="pic">'+pic+tag+hearts+'</div><div class="body"><h3>'+esc(it.titel)+'</h3>'+(it.notiz?'<p class="note">'+esc(it.notiz)+'</p>':'')+shop+p+'<div class="row">'+link+ed+'</div></div></article>';
+  return '<article class="card'+(it.besorgt?' done':'')+'"><div class="pic">'+pic+tag+hearts+'</div><div class="body"><h3>'+esc(it.titel)+'</h3>'+(it.notiz?'<p class="note">'+esc(it.notiz)+'</p>':'')+shop+p+mineLine+'<div class="row">'+link+fbBtn+ed+'</div>'+panel+'</div></article>';
 }
 
 function setup(m){
@@ -201,7 +215,7 @@ function main(){
   if(mode==='edit')cards+='<button type="button" class="add" data-act="add">+ Neuer Wunsch</button>';
   if(!cards)cards='<div class="empty">Noch nichts auf der Liste.</div>';
   var intro=mode==='edit'?'Bearbeitungsmodus. Mama sieht Änderungen erst nach „Veröffentlichen“.':'Das wünsche ich mir zu Weihnachten. Die Herzen zeigen, wie sehr.';
-  m.innerHTML='<div class="intro"><p>'+intro+'</p><div class="stats">'+stats+'</div></div><div class="grid">'+cards+'</div>';
+  m.innerHTML='<div class="intro"><p>'+intro+'</p><div class="stats">'+stats+'</div></div><div class="grid">'+cards+'</div>'+(mode==='edit'?notify():'');
 }
 
 function edbar(){
@@ -231,7 +245,7 @@ function serialize(){
     if(it.beispiel)o.beispiel=true;
     return o;
   });
-  return '// Diese Datei schreibt die Seite beim Veröffentlichen selbst.\n// Du kannst sie auch hier bei GitHub von Hand ändern.\nwindow.WUENSCHE = '+JSON.stringify(out,null,2)+';\n';
+  return '// Diese Datei schreibt die Seite beim Veröffentlichen selbst.\n// Du kannst sie auch hier bei GitHub von Hand ändern.\n'+(KEY?'window.WUENSCHE_KEY = '+JSON.stringify(KEY)+';\n':'')+'window.WUENSCHE = '+JSON.stringify(out,null,2)+';\n';
 }
 
 async function connect(){
@@ -270,6 +284,44 @@ async function publish(){
     toast(e&&e.status?errText(e.status):'Veröffentlichen hat nicht geklappt. Bitte die Internetverbindung prüfen.');
   }
   busy=false;render();
+}
+
+/* ---------- Rückmeldung ---------- */
+async function sendMail(subject,text,extra){
+  try{
+    var data={access_key:KEY,subject:subject,from_name:'Wunschliste (Mama)',message:text};
+    for(var k in extra)data[k]=extra[k];
+    var r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
+    var j={};try{j=await r.json()}catch(e){}
+    if(r.ok&&j.success)return true;
+    toast(r.status===429?'Gerade zu viele Nachrichten. Bitte später nochmal.':'Das Senden hat nicht geklappt'+(j.message?' ('+j.message+')':'')+'.');
+    return false;
+  }catch(e){toast('Keine Verbindung. Bitte später nochmal.');return false}
+}
+async function sendFb(id,btn){
+  var it=find(id),box=root.querySelector('[data-fb="'+id+'"]');if(!it||!box)return;
+  var pr=box.querySelector('.chip[aria-pressed="true"]'),reason=pr?pr.dataset.r:'',msg=box.querySelector('textarea').value.trim();
+  if(!reason&&!msg){toast('Bitte einen Grund wählen oder etwas schreiben.');return}
+  btn.disabled=true;
+  var ok=await sendMail('Wunschliste: '+it.titel+(reason?' – '+reason:''),(reason||'Nachricht')+' zu „'+it.titel+'“'+(msg?'\n\n'+msg:''),{Wunsch:it.titel,Grund:reason||'-',Nachricht:msg||'-',Preis:typeof it.preis==='number'?eur(it.preis):'-',Link:it.link||'-'});
+  if(ok){
+    FB[it.titel]=(reason||'Nachricht')+' ('+today()+')';
+    try{localStorage.setItem('wl-fb',JSON.stringify(FB))}catch(e){}
+    toast('Danke! Max wurde benachrichtigt.');render();
+  }else btn.disabled=false;
+}
+function setKey(){
+  var v=document.getElementById('k').value.trim();
+  if(v&&!/^[\w\-]{20,}$/.test(v)){toast('Der Access Key sieht nicht richtig aus. Es ist eine lange Zeichenfolge aus der E-Mail von Web3Forms.');return}
+  KEY=v;dirty=true;render();
+  toast(v?'Übernommen. Jetzt unten auf „Veröffentlichen“ klicken.':'Rückmeldungen sind aus. Jetzt unten auf „Veröffentlichen“ klicken.');
+}
+function notify(){
+  return '<div class="setup notify"><h2>Rückmeldungen per E-Mail</h2>'+
+   (KEY?'<p>Aktiv. Mama sieht bei jedem Wunsch „Rückmeldung geben“. Du bekommst jede Meldung per E-Mail.</p>':
+   '<p>Noch aus. So schaltest du es ein: Öffne web3forms.com, trage deine E-Mail-Adresse ein und hol dir den Access Key. Er kommt per E-Mail. Füge ihn hier ein.</p>')+
+   '<label for="k">Access Key<input id="k" type="text" autocomplete="off" spellcheck="false" value="'+esc(KEY)+'"></label>'+
+   '<div class="row"><button type="button" class="btn" data-act="key-set">Übernehmen</button>'+(KEY?'<button type="button" class="btn2" data-act="key-test">Test-E-Mail senden</button>':'')+'</div></div>';
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -350,6 +402,11 @@ root.addEventListener('click',function(e){
   if(a==='add')openDlg('');
   else if(a==='edit')openDlg(id);
   else if(a==='bought'){var it=find(id);if(it){it.besorgt=!it.besorgt;dirty=true;render()}}
+  else if(a==='fb-open'){var bx=root.querySelector('[data-fb="'+id+'"]');if(bx)bx.hidden=!bx.hidden}
+  else if(a==='fb-reason'){var was=el.getAttribute('aria-pressed')==='true';el.parentNode.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false')});el.setAttribute('aria-pressed',was?'false':'true')}
+  else if(a==='fb-send')sendFb(id,el);
+  else if(a==='key-set')setKey();
+  else if(a==='key-test')sendMail('Test: Wunschliste funktioniert','Das ist eine Test-Nachricht. Wenn du sie liest, klappt es.',{}).then(function(ok){if(ok)toast('Test-E-Mail ist unterwegs. Schau auch im Spam-Ordner nach.')});
   else if(a==='connect')connect();
   else if(a==='publish')publish();
   else if(a==='logout'){cfg.token='';try{localStorage.removeItem('wl-gh')}catch(x){}toast('Abgemeldet. Der Token ist aus diesem Browser gelöscht.');render()}
