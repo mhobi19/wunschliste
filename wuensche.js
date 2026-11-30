@@ -154,5 +154,16 @@ window.WUENSCHE = [
     "notiz": "",
     "herz": 2,
     "besorgt": false
+  },
+  {
+    "titel": "Train T-Shirt",
+    "preis": 21,
+    "stand": "30.11.2026",
+    "shop": "",
+    "link": "https://de.gymshark.com/products/gymshark-train-t-shirt-ss-tops-black-aw26",
+    "bild": "https://cdn.shopify.com/s/files/1/1693/6215/files/TrainT_ShirtNEWGSBlackA5C9K_BB2J_0292_V3_3840x.jpg?v=1785333886",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
   }
 ];
