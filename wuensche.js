@@ -1,5 +1,6 @@
 // Diese Datei schreibt die Seite beim Veröffentlichen selbst.
 // Du kannst sie auch hier bei GitHub von Hand ändern.
+window.WUENSCHE_KEY = "4eb30d29-29c2-4d08-983e-d88f717aded5";
 window.WUENSCHE = [
   {
     "titel": "Jeans Flare Fit",
