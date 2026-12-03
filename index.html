@@ -119,6 +119,10 @@ textarea{min-height:70px;resize:vertical}
 .chip[aria-pressed="true"]{background:var(--pine);color:var(--on-pine);border-color:var(--pine)}
 .mine{margin:0;font-size:.85rem;color:var(--gold);font-weight:700}
 .notify{margin-top:36px}
+.fbl{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface2);font-size:.9rem}
+.fbl summary{cursor:pointer;font-weight:700;color:var(--gold)}
+.fbl ul{margin:8px 0 0;padding-left:18px;display:grid;gap:8px}
+.fbl li{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -137,6 +141,8 @@ try{var raw=localStorage.getItem('wl-gh');if(raw){var o=JSON.parse(raw);if(o&&ty
 var dirty=false,busy=false,pend={},dlg=null,draftImg=null,toastEl=null,toastT=0;
 var KEY=typeof window.WUENSCHE_KEY==='string'?window.WUENSCHE_KEY:'';
 var FB={};try{FB=JSON.parse(localStorage.getItem('wl-fb')||'{}')||{}}catch(e){FB={}}
+var STORE=typeof window.WUENSCHE_STORE==='string'?window.WUENSCHE_STORE:'';
+var REMOTE=Object.create(null),openD={},lastLoad=0,later=false;
 var REASONS=['Super Idee','Ausverkauft','Gefällt mir nicht','Zu teuer','Link geht nicht','Preis stimmt nicht'];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -182,12 +188,14 @@ function card(it){
   var u=safeUrl(it.link);
   var shop=(it.shop||u)?'<div class="shop">'+esc(it.shop||host(u))+'</div>':'';
   var link=u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Zum Shop'+OUT+'</a>':'';
-  var can=mode==='view'&&KEY,mine=FB[it.titel];
+  var can=mode==='view'&&(KEY||STORE),mine=FB[it.titel];
+  var rl=(STORE&&REMOTE[it.titel])?REMOTE[it.titel]:[];
+  var fbl=rl.length?'<details class="fbl" data-t="'+esc(it.titel)+'"'+(openD[it.titel]?' open':'')+'><summary>Rückmeldungen ('+rl.length+')</summary><ul>'+rl.map(function(f,i){return '<li><b>'+esc(f.r||'Nachricht')+'</b>'+(f.t?' · '+esc(f.t):'')+(f.m?'<br>'+esc(f.m):'')+(mode==='edit'?' <button type="button" class="chip" data-act="fb-del" data-id="'+it._id+'" data-i="'+i+'">Erledigt</button>':'')+'</li>'}).join('')+'</ul></details>':'';
   var mineLine=(can&&mine)?'<p class="mine">Deine Rückmeldung: '+esc(mine)+'</p>':'';
   var fbBtn=can?'<button type="button" class="btn2" data-act="fb-open" data-id="'+it._id+'">Rückmeldung geben</button>':'';
   var panel=can?'<div class="fb" data-fb="'+it._id+'" hidden><div class="chips" role="group" aria-label="Was möchtest du melden?">'+REASONS.map(function(r){return '<button type="button" class="chip" data-act="fb-reason" data-r="'+r+'" aria-pressed="false">'+r+'</button>'}).join('')+'</div><label for="m-'+it._id+'">Nachricht an Max (optional)<textarea id="m-'+it._id+'" maxlength="300" placeholder="z. B. gibt es das auch in Blau?"></textarea></label><button type="button" class="btn" data-act="fb-send" data-id="'+it._id+'">Abschicken</button></div>':'';
   var ed=mode==='edit'?'<button type="button" class="btn2" data-act="edit" data-id="'+it._id+'">Ändern</button><button type="button" class="btn2" data-act="bought" data-id="'+it._id+'">'+(it.besorgt?'Nicht besorgt':'Besorgt')+'</button>':'';
-  return '<article class="card'+(it.besorgt?' done':'')+'"><div class="pic">'+pic+tag+hearts+'</div><div class="body"><h3>'+esc(it.titel)+'</h3>'+(it.notiz?'<p class="note">'+esc(it.notiz)+'</p>':'')+shop+p+mineLine+'<div class="row">'+link+fbBtn+ed+'</div>'+panel+'</div></article>';
+  return '<article class="card'+(it.besorgt?' done':'')+'"><div class="pic">'+pic+tag+hearts+'</div><div class="body"><h3>'+esc(it.titel)+'</h3>'+(it.notiz?'<p class="note">'+esc(it.notiz)+'</p>':'')+shop+p+mineLine+fbl+'<div class="row">'+link+fbBtn+ed+'</div>'+panel+'</div></article>';
 }
 
 function setup(m){
@@ -245,7 +253,7 @@ function serialize(){
     if(it.beispiel)o.beispiel=true;
     return o;
   });
-  return '// Diese Datei schreibt die Seite beim Veröffentlichen selbst.\n// Du kannst sie auch hier bei GitHub von Hand ändern.\n'+(KEY?'window.WUENSCHE_KEY = '+JSON.stringify(KEY)+';\n':'')+'window.WUENSCHE = '+JSON.stringify(out,null,2)+';\n';
+  return '// Diese Datei schreibt die Seite beim Veröffentlichen selbst.\n// Du kannst sie auch hier bei GitHub von Hand ändern.\n'+(KEY?'window.WUENSCHE_KEY = '+JSON.stringify(KEY)+';\n':'')+(STORE?'window.WUENSCHE_STORE = '+JSON.stringify(STORE)+';\n':'')+'window.WUENSCHE = '+JSON.stringify(out,null,2)+';\n';
 }
 
 async function connect(){
@@ -303,11 +311,15 @@ async function sendFb(id,btn){
   var pr=box.querySelector('.chip[aria-pressed="true"]'),reason=pr?pr.dataset.r:'',msg=box.querySelector('textarea').value.trim();
   if(!reason&&!msg){toast('Bitte einen Grund wählen oder etwas schreiben.');return}
   btn.disabled=true;
-  var ok=await sendMail('Wunschliste: '+it.titel+(reason?' – '+reason:''),(reason||'Nachricht')+' zu „'+it.titel+'“'+(msg?'\n\n'+msg:''),{Wunsch:it.titel,Grund:reason||'-',Nachricht:msg||'-',Preis:typeof it.preis==='number'?eur(it.preis):'-',Link:it.link||'-'});
-  if(ok){
+  var res=await Promise.all([
+    KEY?sendMail('Wunschliste: '+it.titel+(reason?' – '+reason:''),(reason||'Nachricht')+' zu „'+it.titel+'“'+(msg?'\n\n'+msg:''),{Wunsch:it.titel,Grund:reason||'-',Nachricht:msg||'-',Preis:typeof it.preis==='number'?eur(it.preis):'-',Link:it.link||'-'}):Promise.resolve(false),
+    STORE?storeAdd(it.titel,reason||'Nachricht',msg):Promise.resolve(false)
+  ]);
+  if(res[0]||res[1]){
     FB[it.titel]=(reason||'Nachricht')+' ('+today()+')';
     try{localStorage.setItem('wl-fb',JSON.stringify(FB))}catch(e){}
-    toast('Danke! Max wurde benachrichtigt.');render();
+    later=false;render();
+    toast(res[0]?'Danke! Max wurde benachrichtigt.':'Danke! Gespeichert, aber die E-Mail an Max ist nicht rausgegangen.');
   }else btn.disabled=false;
 }
 function setKey(){
@@ -317,11 +329,88 @@ function setKey(){
   toast(v?'Übernommen. Jetzt unten auf „Veröffentlichen“ klicken.':'Rückmeldungen sind aus. Jetzt unten auf „Veröffentlichen“ klicken.');
 }
 function notify(){
-  return '<div class="setup notify"><h2>Rückmeldungen per E-Mail</h2>'+
+  var mail='<div class="setup notify"><h2>Rückmeldungen per E-Mail</h2>'+
    (KEY?'<p>Aktiv. Mama sieht bei jedem Wunsch „Rückmeldung geben“. Du bekommst jede Meldung per E-Mail.</p>':
    '<p>Noch aus. So schaltest du es ein: Öffne web3forms.com, trage deine E-Mail-Adresse ein und hol dir den Access Key. Er kommt per E-Mail. Füge ihn hier ein.</p>')+
    '<label for="k">Access Key<input id="k" type="text" autocomplete="off" spellcheck="false" value="'+esc(KEY)+'"></label>'+
    '<div class="row"><button type="button" class="btn" data-act="key-set">Übernehmen</button>'+(KEY?'<button type="button" class="btn2" data-act="key-test">Test-E-Mail senden</button>':'')+'</div></div>';
+  var st='<div class="setup notify"><h2>Rückmeldungen auf der Seite</h2>'+
+   (STORE?'<p>Aktiv. Alle sehen die Rückmeldungen ausklappbar am Wunsch. Mit „Erledigt“ räumst du sie hier weg.</p>':
+   '<p>Noch aus. Klicke auf „Automatisch anlegen“. Das erzeugt einen kostenlosen Speicher bei jsonblob.com. Klappt das nicht, lege ihn dort von Hand an und füge die Adresse ein.</p>')+
+   '<label for="st">Adresse des Speichers<input id="st" type="text" autocomplete="off" spellcheck="false" placeholder="https://jsonblob.com/…" value="'+esc(STORE)+'"></label>'+
+   '<div class="row"><button type="button" class="btn" data-act="store-set">Übernehmen</button><button type="button" class="btn2" data-act="store-new">Automatisch anlegen</button>'+(STORE?'<button type="button" class="btn2" data-act="store-test">Verbindung testen</button>':'')+'</div></div>';
+  return mail+st;
+}
+
+/* ---------- Gemeinsamer Speicher ---------- */
+function storeUrl(v){var m=String(v).trim().match(/^https:\/\/jsonblob\.com\/(?:api\/jsonBlob\/)?([\w-]{8,})\/?$/i)||String(v).trim().match(/^([\w-]{8,})$/);return m?'https://jsonblob.com/api/jsonBlob/'+m[1]:''}
+function cleanStore(d){
+  var out={v:1,items:Object.create(null)};
+  if(d&&typeof d==='object'&&d.items&&typeof d.items==='object'){
+    Object.keys(d.items).slice(0,100).forEach(function(k){
+      var a=d.items[k];if(!Array.isArray(a))return;
+      out.items[k]=a.slice(-20).filter(function(f){return f&&typeof f==='object'}).map(function(f){return {r:String(f.r||'').slice(0,40),m:String(f.m||'').slice(0,300),t:String(f.t||'').slice(0,12)}});
+    });
+  }
+  return out;
+}
+async function storeGet(){
+  var r=await fetch(STORE,{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!r.ok)throw new Error('Lesen: '+r.status);
+  var d=null;try{d=await r.json()}catch(e){}
+  return cleanStore(d);
+}
+async function storePut(d){
+  var r=await fetch(STORE,{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)});
+  if(!r.ok)throw new Error('Schreiben: '+r.status);
+}
+function softRender(){
+  if(root.querySelector('.fb:not([hidden])')||(dlg&&dlg.open)){later=true;return}
+  render();
+}
+async function loadRemote(){
+  if(!STORE)return;
+  try{var d=await storeGet();REMOTE=d.items;lastLoad=Date.now();softRender()}
+  catch(e){console.warn('Rückmeldungen konnten nicht geladen werden:',e.message)}
+}
+async function storeAdd(titel,r,m){
+  try{
+    var d=await storeGet(),a=d.items[titel]||[];
+    a.push({r:r,m:m,t:today().slice(0,5)+'.'});d.items[titel]=a.slice(-20);
+    await storePut(d);REMOTE=d.items;return true;
+  }catch(e){console.warn('Rückmeldung konnte nicht gespeichert werden:',e.message);return false}
+}
+async function storeDel(titel,f){
+  try{
+    var d=await storeGet(),a=d.items[titel]||[];
+    var i=a.findIndex(function(x){return x.r===f.r&&x.m===f.m&&x.t===f.t});
+    if(i>-1)a.splice(i,1);
+    if(a.length)d.items[titel]=a;else delete d.items[titel];
+    await storePut(d);REMOTE=d.items;render();toast('Erledigt.');
+  }catch(e){console.warn('Löschen fehlgeschlagen:',e.message);toast('Das hat nicht geklappt: '+e.message)}
+}
+function setStore(){
+  var v=document.getElementById('st').value.trim(),u=v?storeUrl(v):'';
+  if(v&&!u){toast('Die Adresse sieht nicht richtig aus. Sie beginnt mit https://jsonblob.com/');return}
+  STORE=u;REMOTE=Object.create(null);dirty=true;render();
+  toast(u?'Übernommen. Jetzt unten auf „Veröffentlichen“ klicken.':'Ausgeschaltet. Jetzt unten auf „Veröffentlichen“ klicken.');
+  if(u)loadRemote();
+}
+async function storeNew(){
+  try{
+    var r=await fetch('https://jsonblob.com/api/jsonBlob',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({v:1,items:{}})});
+    var loc=r.headers.get('Location')||'',m=loc.match(/([\w-]{8,})\/?$/);
+    if(!r.ok||!m)throw new Error('keine Adresse erhalten');
+    STORE='https://jsonblob.com/api/jsonBlob/'+m[1];REMOTE=Object.create(null);dirty=true;render();
+    toast('Angelegt. Jetzt unten auf „Veröffentlichen“ klicken.');
+  }catch(e){
+    console.warn('Speicher anlegen fehlgeschlagen:',e.message);
+    toast('Automatisch anlegen hat nicht geklappt. Lege den Speicher auf jsonblob.com von Hand an und füge die Adresse ein.');
+  }
+}
+async function storeTest(){
+  try{var d=await storeGet();await storePut(d);toast('Verbindung klappt: Lesen und Schreiben funktionieren.')}
+  catch(e){toast('Verbindung klappt nicht ('+e.message+').')}
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -402,7 +491,11 @@ root.addEventListener('click',function(e){
   if(a==='add')openDlg('');
   else if(a==='edit')openDlg(id);
   else if(a==='bought'){var it=find(id);if(it){it.besorgt=!it.besorgt;dirty=true;render()}}
-  else if(a==='fb-open'){var bx=root.querySelector('[data-fb="'+id+'"]');if(bx)bx.hidden=!bx.hidden}
+  else if(a==='fb-open'){var bx=root.querySelector('[data-fb="'+id+'"]');if(bx){bx.hidden=!bx.hidden;if(bx.hidden&&later&&!root.querySelector('.fb:not([hidden])')){later=false;render()}}}
+  else if(a==='fb-del'){var di=find(id);if(di&&REMOTE[di.titel]&&REMOTE[di.titel][+el.dataset.i])storeDel(di.titel,REMOTE[di.titel][+el.dataset.i])}
+  else if(a==='store-set')setStore();
+  else if(a==='store-new')storeNew();
+  else if(a==='store-test')storeTest();
   else if(a==='fb-reason'){var was=el.getAttribute('aria-pressed')==='true';el.parentNode.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false')});el.setAttribute('aria-pressed',was?'false':'true')}
   else if(a==='fb-send')sendFb(id,el);
   else if(a==='key-set')setKey();
@@ -437,7 +530,9 @@ function snow(){
     requestAnimationFrame(tick);
   })();
 }
-shell();render();snow();
+root.addEventListener('toggle',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('fbl'))openD[t.dataset.t]=t.open},true);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&STORE&&Date.now()-lastLoad>30000)loadRemote()});
+shell();render();snow();loadRemote();
 })();
 </script>
 </body>
