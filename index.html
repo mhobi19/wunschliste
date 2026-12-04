@@ -336,14 +336,14 @@ function notify(){
    '<div class="row"><button type="button" class="btn" data-act="key-set">Übernehmen</button>'+(KEY?'<button type="button" class="btn2" data-act="key-test">Test-E-Mail senden</button>':'')+'</div></div>';
   var st='<div class="setup notify"><h2>Rückmeldungen auf der Seite</h2>'+
    (STORE?'<p>Aktiv. Alle sehen die Rückmeldungen ausklappbar am Wunsch. Mit „Erledigt“ räumst du sie hier weg.</p>':
-   '<p>Noch aus. Klicke auf „Automatisch anlegen“. Das erzeugt einen kostenlosen Speicher bei jsonblob.com. Klappt das nicht, lege ihn dort von Hand an und füge die Adresse ein.</p>')+
-   '<label for="st">Adresse des Speichers<input id="st" type="text" autocomplete="off" spellcheck="false" placeholder="https://jsonblob.com/…" value="'+esc(STORE)+'"></label>'+
-   '<div class="row"><button type="button" class="btn" data-act="store-set">Übernehmen</button><button type="button" class="btn2" data-act="store-new">Automatisch anlegen</button>'+(STORE?'<button type="button" class="btn2" data-act="store-test">Verbindung testen</button>':'')+'</div></div>';
+   '<p>Noch aus. Öffne extendsclass.com/json-storage.html, ersetze den Text durch {"v":1,"items":{}} und speichere. Kopiere die Adresse des Speichers (sie beginnt mit https://json.extendsclass.com/bin/) und füge sie hier ein.</p>')+
+   '<label for="st">Adresse des Speichers<input id="st" type="text" autocomplete="off" spellcheck="false" placeholder="https://json.extendsclass.com/bin/…" value="'+esc(STORE)+'"></label>'+
+   '<div class="row"><button type="button" class="btn" data-act="store-set">Übernehmen</button>'+(STORE?'<button type="button" class="btn2" data-act="store-test">Verbindung testen</button>':'')+'</div></div>';
   return mail+st;
 }
 
 /* ---------- Gemeinsamer Speicher ---------- */
-function storeUrl(v){var m=String(v).trim().match(/^https:\/\/jsonblob\.com\/(?:api\/jsonBlob\/)?([\w-]{8,})(?:\/json)?\/?$/i)||String(v).trim().match(/^([\w-]{8,})$/);return m?'https://jsonblob.com/api/jsonBlob/'+m[1]:''}
+function storeUrl(v){v=String(v).trim();var m=v.match(/^https:\/\/json\.extendsclass\.com\/bin\/([\w-]{8,})\/?$/i)||v.match(/^([\w-]{8,})$/);return m?'https://json.extendsclass.com/bin/'+m[1]:''}
 function cleanStore(d){
   var out={v:1,items:Object.create(null)};
   if(d&&typeof d==='object'&&d.items&&typeof d.items==='object'){
@@ -391,26 +391,14 @@ async function storeDel(titel,f){
 }
 function setStore(){
   var v=document.getElementById('st').value.trim(),u=v?storeUrl(v):'';
-  if(v&&!u){toast('Die Adresse sieht nicht richtig aus. Sie beginnt mit https://jsonblob.com/');return}
+  if(v&&!u){toast('Die Adresse sieht nicht richtig aus. Sie beginnt mit https://json.extendsclass.com/bin/');return}
   STORE=u;REMOTE=Object.create(null);dirty=true;render();
   toast(u?'Übernommen. Jetzt unten auf „Veröffentlichen“ klicken.':'Ausgeschaltet. Jetzt unten auf „Veröffentlichen“ klicken.');
   if(u)loadRemote();
 }
-async function storeNew(){
-  try{
-    var r=await fetch('https://jsonblob.com/api/jsonBlob',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({v:1,items:{}})});
-    var loc=r.headers.get('Location')||'',m=loc.match(/([\w-]{8,})\/?$/);
-    if(!r.ok||!m)throw new Error('keine Adresse erhalten');
-    STORE='https://jsonblob.com/api/jsonBlob/'+m[1];REMOTE=Object.create(null);dirty=true;render();
-    toast('Angelegt. Jetzt unten auf „Veröffentlichen“ klicken.');
-  }catch(e){
-    console.warn('Speicher anlegen fehlgeschlagen:',e.message);
-    toast('Automatisch anlegen hat nicht geklappt. Lege den Speicher auf jsonblob.com von Hand an und füge die Adresse ein.');
-  }
-}
 async function storeTest(){
   try{var d=await storeGet();await storePut(d);toast('Verbindung klappt: Lesen und Schreiben funktionieren.')}
-  catch(e){console.warn('Speicher-Test fehlgeschlagen:',e);toast(e instanceof TypeError?'Der Browser erreicht jsonblob.com nicht. Prüfe Adblocker und Internet.':'Verbindung klappt nicht ('+e.message+').')}
+  catch(e){console.warn('Speicher-Test fehlgeschlagen:',e);toast(e instanceof TypeError?'Der Browser erreicht den Speicher nicht. Prüfe Adblocker und Internet.':'Verbindung klappt nicht ('+e.message+').')}
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -494,7 +482,6 @@ root.addEventListener('click',function(e){
   else if(a==='fb-open'){var bx=root.querySelector('[data-fb="'+id+'"]');if(bx){bx.hidden=!bx.hidden;if(bx.hidden&&later&&!root.querySelector('.fb:not([hidden])')){later=false;render()}}}
   else if(a==='fb-del'){var di=find(id);if(di&&REMOTE[di.titel]&&REMOTE[di.titel][+el.dataset.i])storeDel(di.titel,REMOTE[di.titel][+el.dataset.i])}
   else if(a==='store-set')setStore();
-  else if(a==='store-new')storeNew();
   else if(a==='store-test')storeTest();
   else if(a==='fb-reason'){var was=el.getAttribute('aria-pressed')==='true';el.parentNode.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false')});el.setAttribute('aria-pressed',was?'false':'true')}
   else if(a==='fb-send')sendFb(id,el);
