@@ -343,7 +343,7 @@ function notify(){
 }
 
 /* ---------- Gemeinsamer Speicher ---------- */
-function storeUrl(v){var m=String(v).trim().match(/^https:\/\/jsonblob\.com\/(?:api\/jsonBlob\/)?([\w-]{8,})\/?$/i)||String(v).trim().match(/^([\w-]{8,})$/);return m?'https://jsonblob.com/api/jsonBlob/'+m[1]:''}
+function storeUrl(v){var m=String(v).trim().match(/^https:\/\/jsonblob\.com\/(?:api\/jsonBlob\/)?([\w-]{8,})(?:\/json)?\/?$/i)||String(v).trim().match(/^([\w-]{8,})$/);return m?'https://jsonblob.com/api/jsonBlob/'+m[1]:''}
 function cleanStore(d){
   var out={v:1,items:Object.create(null)};
   if(d&&typeof d==='object'&&d.items&&typeof d.items==='object'){
@@ -355,7 +355,7 @@ function cleanStore(d){
   return out;
 }
 async function storeGet(){
-  var r=await fetch(STORE,{headers:{'Accept':'application/json'},cache:'no-store'});
+  var r=await fetch(STORE+'?t='+Date.now(),{headers:{'Accept':'application/json'}});
   if(!r.ok)throw new Error('Lesen: '+r.status);
   var d=null;try{d=await r.json()}catch(e){}
   return cleanStore(d);
@@ -410,7 +410,7 @@ async function storeNew(){
 }
 async function storeTest(){
   try{var d=await storeGet();await storePut(d);toast('Verbindung klappt: Lesen und Schreiben funktionieren.')}
-  catch(e){toast('Verbindung klappt nicht ('+e.message+').')}
+  catch(e){console.warn('Speicher-Test fehlgeschlagen:',e);toast(e instanceof TypeError?'Der Browser erreicht jsonblob.com nicht. Prüfe Adblocker und Internet.':'Verbindung klappt nicht ('+e.message+').')}
 }
 
 /* ---------- Bearbeiten ---------- */
