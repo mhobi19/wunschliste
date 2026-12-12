@@ -167,5 +167,16 @@ window.WUENSCHE = [
     "notiz": "",
     "herz": 2,
     "besorgt": false
+  },
+  {
+    "titel": "Antracita Varsity Sweatpants",
+    "preis": 120,
+    "stand": "12.12.2026",
+    "shop": "",
+    "link": "https://twojeys.com/products/antracita-varsity-sweatpants?_pos=2&_psq=jogg&_psid=a53d8be53&_ss=e&variant=51992353571143",
+    "bild": "https://twojeys.com/cdn/shop/files/FT031_aca3fa71-a2db-409c-a186-0ba2061a9a8c.jpg?v=1756983961&width=3840",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
   }
 ];
