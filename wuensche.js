@@ -134,5 +134,38 @@ window.WUENSCHE = [
     "notiz": "",
     "herz": 2,
     "besorgt": false
+  },
+  {
+    "titel": "RELAXED-FIT-HOSE MIT ZIERFALTEN",
+    "preis": 49.95,
+    "stand": "12.12.2026",
+    "shop": "",
+    "link": "https://www.zara.com/de/de/relaxed-fit-hose-mit-zierfalten-p08281740.html?v1=554730268&v2=2640237",
+    "bild": "https://static.zara.net/assets/public/8e55/547c/8a7d42069f87/de937b71b278/05874930707-p/05874930707-p.jpg?ts=1792063055784&w=2940",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
+  },
+  {
+    "titel": "CHINOHOSE RELAXED FIT MIT FALTEN",
+    "preis": 49.95,
+    "stand": "12.12.2026",
+    "shop": "",
+    "link": "https://www.zara.com/de/de/chinohose-relaxed-fit-mit-falten-p04048355.html?v1=565392127&v2=2640237",
+    "bild": "https://static.zara.net/assets/public/63e2/3534/28c94fdaa6b7/901731b4e839/04048355802-p/04048355802-p.jpg?ts=1788177718683&w=2156",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
+  },
+  {
+    "titel": "Slim Fit Poplin Shirt",
+    "preis": 150,
+    "stand": "12.12.2026",
+    "shop": "",
+    "link": "https://www.ralphlauren.de/en/slim-fit-poplin-shirt-546667.html?dwvar546667_colorname=White&cgid=men-clothing-dress-shirts#srsltid=AY6E960xWveZBfVVDnpdxLyh91SZuns38b67CvPL3mMMKaQHQs_TQlHs&start=1&cgid=men-clothing-dress-shirts",
+    "bild": "https://dtcralphlauren.scene7.com/is/image/PoloGSI/s7-1390088_alternate10?$rl_4x5_zoom$",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
   }
 ];
