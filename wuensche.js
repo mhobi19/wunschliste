@@ -189,5 +189,16 @@ window.WUENSCHE = [
     "notiz": "",
     "herz": 2,
     "besorgt": false
+  },
+  {
+    "titel": "MALM Bettgestell mit Aufbewahrung, weiß, 140x200 cm",
+    "preis": 399,
+    "stand": "13.12.2026",
+    "shop": "",
+    "link": "https://www.ikea.com/de/de/p/malm-bettgestell-mit-aufbewahrung-weiss-90404799/",
+    "bild": "https://www.ikea.com/de/de/images/products/malm-bettgestell-hoch-weiss__0749130_pe745499_s5.jpg?f=s",
+    "notiz": "",
+    "herz": 3,
+    "besorgt": false
   }
 ];
