@@ -178,5 +178,16 @@ window.WUENSCHE = [
     "notiz": "",
     "herz": 2,
     "besorgt": false
+  },
+  {
+    "titel": "Sprühflasche [HydroForce] – 300 ml Tropfsichere Spray Bottle | Leere Wassersprühflasche für Pflanzen, Haare & Reinigungs",
+    "preis": 9.99,
+    "stand": "13.12.2026",
+    "shop": "",
+    "link": "https://www.amazon.de/VISVISS-Spr%C3%BChflasche-HydroForce-Wasserspr%C3%BChflasche-Reinigungsmittel/dp/B0DQHKY7R1/ref=sr_1_2_sspa?dib=eyJ2IjoiMSJ9.YDyb0J5-AYya6l-qdPYomNHIF41jjrgdkrrPr4cXCavuUEcdGMPkHybGg90l-dRMaZgNVy1E4QDJOJDzCrXPp1ZKyTaNh8MiM7B6-aRX4mFMzkbYzD_c8HntGF8wT2NQfiQIZtZyqC67xEIAGn0TlH3qzUZvKIw-bErIbaDzhRi84OMQyHUAyeYqHw0iayWyJb589taSvsG1ufeGi2h_VLYgMnD6vvlS6k_S4K-03BsQpgzggbhyPV-gh-o_j4HABwtBgd8zK8GAL1nHcHCpyJaxoQkEGqjEk0Leytl7mwE.pfSxtLxG4nw_R8PeXGFoVjtHuWXcExF8-a8ocHp1Nls&dib_tag=se&keywords=continuous%2Bspray%2Bbottle&qid=1797184277&sr=8-2-spons&aref=rOanu8IWVs&sp_csd=d2lkZ2V0TmFtZT1zcF9hdGY&th=1",
+    "bild": "https://m.media-amazon.com/images/I/71Df997p-oL._AC_SL1500_.jpg",
+    "notiz": "",
+    "herz": 2,
+    "besorgt": false
   }
 ];
